@@ -14,10 +14,14 @@ Dependency-ordered phases. Each phase has an ADR checkpoint; no phase commits de
 - Identity (Ed25519), Capability discovery + benchmarking, Policy engine, Sandbox trait, Evidence ledger (SQLite + JSONL)
 - Node enforces policy + records evidence while disconnected
 
-## Phase 2 — Coordinator (Reference)
+## Phase 2 — Coordinator as Untrusted Proposal Layer
 
-- Registry, Scheduler (availability/locality/price/perf/reliability/trust), Dispatch-as-proposal
-- `Coordinator` + `Federation` interfaces
+- [x] ADR-004: Authority boundary — what coordinator may propose vs what only node may authorize; proposal binding, replay protection, capability semantics, offline equivalence, federation seam, malicious-coordinator acceptance test
+- [ ] Registry + heartbeat + capability indexing (advertised ≠ delegated ≠ authorized)
+- [ ] Scheduling proposals + dispatch-as-proposal (bound, signed, per-node, expiring, replay-safe)
+- [ ] Node-side dispatch validation (signature, target binding, hash, delegation, expiry, dedup) → `Authorization` gate unchanged
+- [ ] `Coordinator` + `Federation` traits (single reference coordinator; federation is seam, not P2P)
+- [ ] Adversarial test: `malicious proposal → DENY` + `valid proposal → EXECUTE → EVIDENCE` indistinguishable from offline path
 
 ## Phase 3 — Execution & Verification
 
