@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "right-to-compute"
+version = "0.1.0"
+description = "Right-to-Compute — verifiable, owner-sovereign distributed computation protocol (reference implementation)"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.11"
+dependencies = []
+# Core is intentionally dependency-light. Adapters declare extras (see [project.optional-dependencies]).
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-cov", "hypothesis>=6", "ruff", "mypy"]
+crypto = ["cryptography>=42"]
+server = ["fastapi>=0.110", "uvicorn[standard]>=0.29", "pydantic>=2"]
+sandbox-docker = ["docker>=7"]
+benchmark = ["psutil>=6"]
+
+[project.scripts]
+rtc = "cli.main:main"
+
+[tool.setuptools.packages.find]
+include = ["rtc*", "cli*", "ui*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = false
+warn_return_any = true
+warn_unused_configs = true
+ignore_missing_imports = true

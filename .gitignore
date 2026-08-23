@@ -1,0 +1,61 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+*.egg
+.eggs/
+dist/
+build/
+.venv/
+venv/
+env/
+*.whl
+
+# SQLite / ledger
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Evidence ledger (local, not committed — fixtures live under tests/fixtures/)
+ledger/
+evidence/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Logs
+*.log
+logs/
+
+# Test / coverage
+.coverage
+htmlcov/
+.pytest_cache/
+.hypothesis/
+coverage.xml
+
+# Node state (local-first; never commit real identities)
+node-state/
+coordinator-state/
+
+# UI build artifacts
+ui/static/dist/
