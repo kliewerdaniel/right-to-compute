@@ -77,15 +77,16 @@ def _signed_workload(author_sk, author_pub_str, kind="python_function",
 
 
 def test_runtime_unavailable_detected():
-    sb = ContainerSandbox()
-    # On CI/dev hosts without a reachable container daemon, available must be
-    # False even if the docker/podman binary is on PATH — fail-closed, never
-    # a silent attempt to launch untrusted code against a dead daemon.
+    # Force a non-existent runtime binary so the test is independent of the
+    # host's docker/podman state. The contract: no runtime binary => unavailable.
+    sb = ContainerSandbox(runtime="nonexistent-docker-binary-xyz")
     assert sb.available is False
+    assert sb.runtime_bin == "nonexistent-docker-binary-xyz"
 
 
 def test_fail_closed_when_runtime_missing():
-    sb = ContainerSandbox()
+    # Force a non-existent runtime so no daemon contact is attempted.
+    sb = ContainerSandbox(runtime="nonexistent-docker-binary-xyz")
     wl = _signed_workload(*_kp(), kind="container")
     res = sb.run(wl, {"memory_mb": 512, "cpu_cores": 1, "network": "none", "time_limit_s": 10},
                  pathlib.Path(tempfile.mkdtemp()))

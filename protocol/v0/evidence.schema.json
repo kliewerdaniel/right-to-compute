@@ -44,7 +44,9 @@
         "memory_peak_mb": { "type": "integer", "minimum": 0 },
         "accelerator_seconds": { "type": "number", "minimum": 0 },
         "vram_peak_mb": { "type": "integer", "minimum": 0 },
-        "network_egress_bytes": { "type": "integer", "minimum": 0 }
+        "network_egress_bytes": { "type": "integer", "minimum": 0 },
+        "tokens_prompt": { "type": "integer", "minimum": 0, "description": "Prompt tokens measured by the node (ADR-007 inference)." },
+        "tokens_completion": { "type": "integer", "minimum": 0, "description": "Completion tokens measured by the node (ADR-007 inference)." }
       }
     },
     "created_at": { "type": "string", "format": "date-time" },

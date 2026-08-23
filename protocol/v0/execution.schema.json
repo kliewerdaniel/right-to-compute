@@ -25,7 +25,7 @@
       "required": ["kind"],
       "additionalProperties": false,
       "properties": {
-        "kind": { "type": "string", "enum": ["docker", "podman", "subprocess", "container"] },
+        "kind": { "type": "string", "enum": ["docker", "podman", "subprocess", "container", "inference"] },
         "image": { "type": "string", "description": "Container image or runtime identifier (e.g. rtc/python:3.11)." }
       }
     },
@@ -38,7 +38,9 @@
         "memory_peak_mb": { "type": "integer", "minimum": 0 },
         "accelerator_seconds": { "type": "number", "minimum": 0 },
         "vram_peak_mb": { "type": "integer", "minimum": 0 },
-        "network_egress_bytes": { "type": "integer", "minimum": 0 }
+        "network_egress_bytes": { "type": "integer", "minimum": 0 },
+        "tokens_prompt": { "type": "integer", "minimum": 0, "description": "Prompt tokens measured by the node from the backend response (ADR-007 inference)." },
+        "tokens_completion": { "type": "integer", "minimum": 0, "description": "Completion tokens measured by the node from the backend response (ADR-007 inference)." }
       }
     },
     "output_hashes": {

@@ -52,6 +52,10 @@
             "version_constraint": { "type": "string", "description": "Version constraint (e.g. >=3.11). Informational for scheduler." }
           }
         },
+        "model": {
+          "type": "string",
+          "description": "Model identifier served by the node's LOCAL backend (e.g. ornith.gguf). Node-owned allow-list gates it; fail-closed if absent. Coordinator/workload may not set the endpoint URL."
+        },
         "network": {
           "type": "string",
           "enum": ["none", "egress:allowlist"],

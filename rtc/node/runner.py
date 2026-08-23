@@ -30,6 +30,7 @@ from rtc.capability.provider import CapabilityProvider
 from rtc.policy.engine import PolicyEngine
 from rtc.sandbox.subprocess import Sandbox, SubprocessSandbox
 from rtc.sandbox.container import ContainerSandbox
+from rtc.sandbox.inference import InferenceSandbox
 
 
 def _utc_now() -> str:
@@ -46,11 +47,13 @@ class WorkloadRunner:
         self.policy = PolicyEngine(self.data_dir)
         self.sandbox = SubprocessSandbox()
         self._container = None
+        self._inference = None
 
     def sandbox_for(self, workload: dict) -> Sandbox:
-        """Select the sandbox backend for a workload (ADR-006).
+        """Select the sandbox backend for a workload (ADR-006 / ADR-007).
 
         - kind == 'container'  -> isolated ContainerSandbox (fail-closed if runtime missing)
+        - kind == 'ollama_inference' -> InferenceSandbox (node-local model backend)
         - kind == 'python_function':
             - isolated when config['python_function_isolated'] is True -> ContainerSandbox
             - otherwise the dev SubprocessSandbox (Phase 1 path)
@@ -61,6 +64,10 @@ class WorkloadRunner:
             if self._container is None:
                 self._container = ContainerSandbox()
             return self._container
+        if kind == "ollama_inference":
+            if self._inference is None:
+                self._inference = InferenceSandbox(self.config)
+            return self._inference
         if kind == "python_function" and self.config.get("python_function_isolated"):
             if self._container is None:
                 self._container = ContainerSandbox()
