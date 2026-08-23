@@ -117,6 +117,55 @@ class WorkloadRunner:
         return json.loads(p.read_text())
 
     # ------------------------------------------------------------------ #
+    # Inline workload construction (shared by CLI + UI — single source of truth)
+    # ------------------------------------------------------------------ #
+
+    def build_inline_workload(
+        self,
+        code: str,
+        *,
+        kind: str = "python_function",
+        time_limit_s: int = 30,
+        max_cost_credits: int = 0,
+        network: str = "none",
+        model: str | None = None,
+        declare_output_name: str = "result",
+        declare_output_kind: str = "json",
+        verification_strategies: list[str] | None = None,
+        verification_quorum: str = "all_equal",
+    ) -> dict:
+        """Construct a valid inline-artifact workload envelope.
+
+        Used by both `cli/main.py` and the TUI so there is exactly one builder and
+        submitted evidence is indistinguishable across frontends (ADR-008 §2.6.1).
+        The workload is NOT persisted here — pass the result to `submit()`.
+        """
+        raw = code.encode("utf-8")
+        artifact_hash = hash_bytes(raw, "sha256")
+        b64 = base64.b64encode(raw).decode("ascii")
+        wl: dict = {
+            "protocol_version": "rtc/v0",
+            "id": generate_ulid(),
+            "author_public_key": self.identity.load()["public_key"],
+            "kind": kind,
+            "requirements": {
+                "time_limit_s": time_limit_s,
+                "max_cost_credits": max_cost_credits,
+                "network": network,
+            },
+            "artifact": {"kind": "inline", "hash": artifact_hash, "inline_b64": b64},
+            "outputs": {"required": [{"name": declare_output_name, "kind": declare_output_kind}]},
+            "verification": {
+                "strategies": verification_strategies or ["deterministic"],
+                "quorum": verification_quorum,
+            },
+            "created_at": _utc_now(),
+        }
+        if kind == "ollama_inference" and model:
+            wl["requirements"]["model"] = model
+        return wl
+
+    # ------------------------------------------------------------------ #
     # Authorization
     # ------------------------------------------------------------------ #
 

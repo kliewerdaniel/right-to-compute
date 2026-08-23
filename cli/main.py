@@ -83,36 +83,18 @@ def cmd_policy_set(args):
 
 def cmd_workload_submit(args):
     from rtc.node.runner import WorkloadRunner
-    import hashlib
 
     d = _data_dir(args)
     runner = WorkloadRunner(d)
-    # support --inline-code path for convenience
     if args.inline_code:
         code = pathlib.Path(args.inline_code).read_text()
-        b64 = base64.b64encode(code.encode()).decode()
-        h = "sha256:" + hashlib.sha256(code.encode()).hexdigest()
-        # Build minimal workload envelope around code
-        from rtc.protocol.ids import generate_ulid
-        import datetime
-
-        wl = {
-            "protocol_version": "rtc/v0",
-            "id": generate_ulid(),
-            "author_public_key": runner.identity.load()["public_key"],
-            "kind": "python_function",
-            "requirements": {"time_limit_s": args.time_limit, "max_cost_credits": 0, "network": "none"},
-            "artifact": {"kind": "inline", "hash": h, "inline_b64": b64},
-            "outputs": {"required": [{"name": "result", "kind": "json"}]},
-            "verification": {"kind": "deterministic", "redundancy": 1},
-            "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
-        }
-        if args.inputs_json:
-            # not needed for Phase 1
-            pass
-        wl = runner.submit(wl)
+        wl = runner.build_inline_workload(code, time_limit_s=args.time_limit)
     else:
         wl = runner.submit(pathlib.Path(args.file))
+        print(json.dumps(wl, indent=2))
+        print(f"\nSubmitted workload {wl['id']}", file=sys.stderr)
+        return
+    wl = runner.submit(wl)
     print(json.dumps(wl, indent=2))
     print(f"\nSubmitted workload {wl['id']}", file=sys.stderr)
 
@@ -165,6 +147,25 @@ def cmd_evidence_list(args):
     d = _data_dir(args)
     ledger = Ledger(d)
     print(json.dumps(ledger.list_evidence(), indent=2))
+
+
+def cmd_ui(args):
+    # Lazy import: textual is an optional extra (ADR-008). If absent, fail closed
+    # with a clear install hint — never a weakened fallback that performs authority
+    # actions through a fragile path. The ImportError can surface from inside
+    # run_ui() too (the textual import is at the top of that function), so wrap
+    # the call as well.
+    try:
+        from ui.main import run_ui
+
+        run_ui(data_dir=_data_dir(args))
+    except ImportError as e:
+        sys.stderr.write(
+            "rtc ui requires the optional 'ui' extra.\n"
+            "Install it:  pip install 'right-to-compute[ui]'\n"
+            f"(import error: {e})\n"
+        )
+        sys.exit(1)
 
 
 def cmd_audit_list(args):
@@ -267,6 +268,8 @@ def build_parser():
     sp = sub.add_parser("verify", help="verify bundle")
     sp.add_argument("bundle_dir")
     sp.set_defaults(func=cmd_verify)
+    sp = sub.add_parser("ui", help="launch the terminal UI (operator console)")
+    sp.set_defaults(func=cmd_ui)
 
     # Also support `rtc workload submit` etc via second-level dispatch
     # For simplicity, flatten: check if cmd is workload and sub handles

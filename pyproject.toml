@@ -18,6 +18,7 @@ crypto = ["cryptography>=42"]
 server = ["fastapi>=0.110", "uvicorn[standard]>=0.29", "pydantic>=2"]
 sandbox-docker = ["docker>=7"]
 benchmark = ["psutil>=6"]
+ui = ["textual>=0.80"]
 
 [project.scripts]
 rtc = "cli.main:main"
