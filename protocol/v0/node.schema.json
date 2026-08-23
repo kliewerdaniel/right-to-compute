@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://right-to-compute.org/protocol/v0/node.schema.json",
+  "title": "Node",
+  "description": "Long-lived identity of a participant's machine. Identity is an Ed25519 keypair generated locally; private key never leaves the node and is never held by the coordinator.",
+  "type": "object",
+  "required": ["protocol_version", "id", "public_key", "created_at", "software_version"],
+  "additionalProperties": false,
+  "properties": {
+    "protocol_version": { "const": "rtc/v0", "type": "string" },
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+      "description": "ULID derived from or assigned alongside the public key. Stable identity for this node."
+    },
+    "public_key": {
+      "type": "string",
+      "pattern": "^ed25519:[A-Za-z0-9_\\-]{43}$",
+      "description": "Ed25519 public key (base64url, 32 bytes). Node's long-term identity key."
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "description": "Human-readable name (e.g. library-basement-mac). Not used for identity."
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "RFC3339 UTC creation timestamp."
+    },
+    "software_version": {
+      "type": "string",
+      "pattern": "^rtc/[0-9]+\\.[0-9]+\\.[0-9]+",
+      "description": "Software version advertising protocol compatibility (e.g. rtc/0.1.0)."
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^ed25519:[A-Za-z0-9_\\-]{86}$",
+      "description": "Self-signature over canonical JSON of this object excluding the signature field. Proves possession of private key."
+    }
+  }
+}

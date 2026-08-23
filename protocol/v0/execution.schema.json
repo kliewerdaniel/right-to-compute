@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://right-to-compute.org/protocol/v0/execution.schema.json",
+  "title": "Execution",
+  "description": "Observation of a workload run on a node. Produced during/after execution inside the sandbox. Metering is measured by the node, not self-reported by the workload.",
+  "type": "object",
+  "required": ["protocol_version", "id", "workload_id", "node_id", "authorization_id", "started_at", "status", "sandbox", "metering"],
+  "additionalProperties": false,
+  "properties": {
+    "protocol_version": { "const": "rtc/v0", "type": "string" },
+    "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "workload_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "node_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "authorization_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "started_at": { "type": "string", "format": "date-time" },
+    "finished_at": { "type": "string", "format": "date-time" },
+    "status": {
+      "type": "string",
+      "enum": ["succeeded", "failed", "timed_out", "denied"],
+      "description": "succeeded = exit 0 and outputs produced; failed = non-zero or sandbox error; timed_out = exceeded time_limit_s; denied = authorization was denied."
+    },
+    "exit_code": { "type": "integer" },
+    "sandbox": {
+      "type": "object",
+      "required": ["kind"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "type": "string", "enum": ["docker", "podman", "subprocess"] },
+        "image": { "type": "string", "description": "Container image or runtime identifier (e.g. rtc/python:3.11)." }
+      }
+    },
+    "metering": {
+      "type": "object",
+      "required": ["cpu_seconds", "memory_peak_mb"],
+      "additionalProperties": false,
+      "properties": {
+        "cpu_seconds": { "type": "number", "minimum": 0 },
+        "memory_peak_mb": { "type": "integer", "minimum": 0 },
+        "accelerator_seconds": { "type": "number", "minimum": 0 },
+        "vram_peak_mb": { "type": "integer", "minimum": 0 },
+        "network_egress_bytes": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "output_hashes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "hash"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "hash": { "type": "string", "pattern": "^(sha256|blake3):[a-f0-9]{64}$" }
+        }
+      }
+    },
+    "error": {
+      "type": "string",
+      "description": "Error message when status is failed or timed_out."
+    }
+  }
+}

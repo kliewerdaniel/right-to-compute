@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://right-to-compute.org/protocol/v0/workload.schema.json",
+  "title": "Workload",
+  "description": "Portable, hardware-agnostic workload specification. Hardware-specific execution is behind adapters (CUDA/ROCm/MPS/CPU). Content-addressed artifacts and inputs.",
+  "type": "object",
+  "required": ["protocol_version", "id", "author_public_key", "kind", "requirements", "artifact", "outputs", "verification", "created_at"],
+  "additionalProperties": false,
+  "properties": {
+    "protocol_version": { "const": "rtc/v0", "type": "string" },
+    "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "author_public_key": {
+      "type": "string",
+      "pattern": "^ed25519:[A-Za-z0-9_\\-]{43}$"
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["python_function", "ollama_inference", "container"],
+      "description": "Execution kind. Determines which adapter handles the workload."
+    },
+    "requirements": {
+      "type": "object",
+      "required": ["time_limit_s", "max_cost_credits"],
+      "additionalProperties": false,
+      "properties": {
+        "cpu": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "min_cores": { "type": "integer", "minimum": 1 },
+            "min_memory_mb": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "accelerator": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "type": "string", "enum": ["any", "cuda", "rocm", "mps", "cpu"] },
+            "min_vram_mb": { "type": "integer", "minimum": 0 },
+            "features": {
+              "type": "array",
+              "items": { "type": "string" },
+              "default": []
+            }
+          }
+        },
+        "runtime": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "description": "Runtime name (e.g. python3.11, ollama)." },
+            "version_constraint": { "type": "string", "description": "Version constraint (e.g. >=3.11). Informational for scheduler." }
+          }
+        },
+        "network": {
+          "type": "string",
+          "enum": ["none", "egress:allowlist"],
+          "default": "none"
+        },
+        "filesystem": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "read": { "type": "array", "items": { "type": "string" }, "default": [] },
+            "write": { "type": "array", "items": { "type": "string" }, "default": [] },
+            "max_output_mb": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "time_limit_s": { "type": "integer", "minimum": 1, "description": "Hard wall-clock time limit in seconds." },
+        "max_cost_credits": { "type": "integer", "minimum": 0, "description": "Maximum cost the author will pay. Scheduler rejects if no worker satisfies within budget." }
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "required": ["kind", "hash"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "type": "string", "enum": ["inline", "content_hash", "image_ref"] },
+        "hash": { "type": "string", "pattern": "^(sha256|blake3):[a-f0-9]{64}$" },
+        "uri": { "type": "string", "description": "Content-addressed URI (e.g. rtc://artifacts/...). Optional when kind is inline." },
+        "inline_b64": { "type": "string", "description": "Base64-encoded inline artifact (only when kind is inline). Size-limited by policy." }
+      }
+    },
+    "inputs": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "required": ["name", "hash"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "hash": { "type": "string", "pattern": "^(sha256|blake3):[a-f0-9]{64}$" },
+          "uri": { "type": "string" }
+        }
+      }
+    },
+    "outputs": {
+      "type": "object",
+      "required": ["required"],
+      "additionalProperties": false,
+      "properties": {
+        "required": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["name", "kind"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string" },
+              "kind": { "type": "string", "enum": ["json", "bytes", "model_output"] }
+            }
+          }
+        },
+        "result_hash_algo": {
+          "type": "string",
+          "enum": ["sha256", "blake3"],
+          "default": "sha256"
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "required": ["strategies", "quorum"],
+      "additionalProperties": false,
+      "properties": {
+        "strategies": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": ["deterministic", "redundant:2", "redundant:3", "test_vector", "challenge_response"]
+          },
+          "description": "Verification strategies required for this workload. Order is preference, not sequence."
+        },
+        "quorum": {
+          "type": "string",
+          "enum": ["all_equal", "majority", "threshold:0.8"],
+          "description": "Quorum policy for redundant verification."
+        },
+        "test_vectors": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "object",
+            "required": ["input_hash", "expected_output_hash"],
+            "additionalProperties": false,
+            "properties": {
+              "input_hash": { "type": "string", "pattern": "^(sha256|blake3):[a-f0-9]{64}$" },
+              "expected_output_hash": { "type": "string", "pattern": "^(sha256|blake3):[a-f0-9]{64}$" }
+            }
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "created_by": { "type": "string" },
+        "purpose": { "type": "string" },
+        "license": { "type": "string" }
+      }
+    },
+    "created_at": { "type": "string", "format": "date-time" },
+    "signature": {
+      "type": "string",
+      "pattern": "^ed25519:[A-Za-z0-9_\\-]{86}$",
+      "description": "Author's signature over canonical JSON excluding signature."
+    }
+  }
+}

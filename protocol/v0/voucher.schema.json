@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://right-to-compute.org/protocol/v0/voucher.schema.json",
+  "title": "Voucher",
+  "description": "Institutional compute credit: authorized purchasing capacity issued by a government, university, cooperative, or other institution. Redeemable across participating providers within scope and before expiry.",
+  "type": "object",
+  "required": ["protocol_version", "id", "issuer_public_key", "holder_public_key", "credits", "scope", "expires_at", "created_at"],
+  "additionalProperties": false,
+  "properties": {
+    "protocol_version": { "const": "rtc/v0", "type": "string" },
+    "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "issuer_public_key": {
+      "type": "string",
+      "pattern": "^ed25519:[A-Za-z0-9_\\-]{43}$",
+      "description": "Issuer's Ed25519 public key (e.g. university, government, cooperative)."
+    },
+    "issuer_name": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "holder_public_key": {
+      "type": "string",
+      "pattern": "^ed25519:[A-Za-z0-9_\\-]{43}$",
+      "description": "Intended holder's public key. Voucher is bound to this holder."
+    },
+    "credits": { "type": "integer", "minimum": 1 },
+    "scope": {
+      "type": "string",
+      "description": "Pool scope where voucher is redeemable (e.g. pool:open, pool:university, pool:coop-42).",
+      "pattern": "^pool:[a-z0-9_\\-]+$"
+    },
+    "expires_at": { "type": "string", "format": "date-time" },
+    "redeemable_at": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Coordinator identifiers where voucher may be redeemed. Empty means any coordinator in scope."
+    },
+    "created_at": { "type": "string", "format": "date-time" },
+    "signature": {
+      "type": "string",
+      "pattern": "^ed25519:[A-Za-z0-9_\\-]{86}$",
+      "description": "Issuer's signature over canonical JSON excluding signature."
+    }
+  }
+}

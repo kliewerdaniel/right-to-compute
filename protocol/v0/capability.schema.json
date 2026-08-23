@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://right-to-compute.org/protocol/v0/capability.schema.json",
+  "title": "Capability",
+  "description": "Declared, measured, and delegated capabilities of a node. Declared is self-reported, measured is benchmarked, delegation is the owner's explicit grant. Only the delegation slice is schedulable.",
+  "type": "object",
+  "required": ["protocol_version", "node_id", "declared", "delegation", "trust_level", "expires_at"],
+  "additionalProperties": false,
+  "properties": {
+    "protocol_version": { "const": "rtc/v0", "type": "string" },
+    "node_id": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "declared": {
+      "type": "object",
+      "required": ["cpu", "memory", "accelerators", "storage"],
+      "additionalProperties": false,
+      "properties": {
+        "cpu": {
+          "type": "object",
+          "required": ["cores", "arch"],
+          "additionalProperties": false,
+          "properties": {
+            "cores": { "type": "integer", "minimum": 1 },
+            "arch": { "type": "string", "enum": ["x86_64", "arm64", "riscv64", "other"] },
+            "features": {
+              "type": "array",
+              "items": { "type": "string" },
+              "default": []
+            }
+          }
+        },
+        "memory": {
+          "type": "object",
+          "required": ["total_mb", "available_mb"],
+          "additionalProperties": false,
+          "properties": {
+            "total_mb": { "type": "integer", "minimum": 1 },
+            "available_mb": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "accelerators": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["kind"],
+            "additionalProperties": false,
+            "properties": {
+              "kind": { "type": "string", "enum": ["cuda", "rocm", "mps", "cpu", "other"] },
+              "vram_mb": { "type": "integer", "minimum": 0 },
+              "compute_capability": { "type": "string" },
+              "count": { "type": "integer", "minimum": 1, "default": 1 }
+            }
+          }
+        },
+        "storage": {
+          "type": "object",
+          "required": ["available_mb"],
+          "additionalProperties": false,
+          "properties": {
+            "available_mb": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "network": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "egress_allowed": { "type": "boolean", "default": false }
+          }
+        }
+      }
+    },
+    "measured": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Benchmarked values. Absent until first benchmark. Signed separately when present.",
+      "properties": {
+        "cpu_throughput_gflops": { "type": "number", "minimum": 0 },
+        "memory_bandwidth_gbps": { "type": "number", "minimum": 0 },
+        "accelerator_throughput_tflops": { "type": "number", "minimum": 0 },
+        "network_rtt_ms_p50": { "type": "number", "minimum": 0 },
+        "reliability_score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "availability_7d": { "type": "number", "minimum": 0, "maximum": 1 },
+        "benchmarked_at": { "type": "string", "format": "date-time" },
+        "benchmark_suite_version": { "type": "string", "pattern": "^rtc-bench/" }
+      }
+    },
+    "delegation": {
+      "type": "object",
+      "required": ["cpu_cores", "memory_mb", "max_concurrent_jobs", "allowed_runtimes"],
+      "additionalProperties": false,
+      "properties": {
+        "cpu_cores": { "type": "integer", "minimum": 0, "description": "Delegated CPU cores (0 means no CPU delegation)." },
+        "memory_mb": { "type": "integer", "minimum": 0 },
+        "accelerator_share": { "type": "number", "minimum": 0, "maximum": 1, "description": "Fraction of accelerator delegated (0–1)." },
+        "max_concurrent_jobs": { "type": "integer", "minimum": 1 },
+        "allowed_runtimes": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Runtimes this delegation allows (e.g. python3.11, ollama)."
+        },
+        "network": {
+          "type": "string",
+          "enum": ["none", "egress:allowlist"],
+          "default": "none"
+        }
+      }
+    },
+    "trust_level": {
+      "type": "string",
+      "enum": ["unverified", "benchmarked", "verified", "attested"],
+      "description": "unverified → benchmarked → verified (history of correct executions) → attested (institutional)."
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Expiry for stale-capability handling. Scheduler must not dispatch to expired capabilities."
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^ed25519:[A-Za-z0-9_\\-]{86}$",
+      "description": "Node's signature over canonical JSON excluding signature."
+    }
+  }
+}

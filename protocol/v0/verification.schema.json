@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://right-to-compute.org/protocol/v0/verification.schema.json",
+  "title": "Verification",
+  "description": "Result of a verification strategy applied to one or more Evidence records. Strategies are pluggable. Verification establishes acceptability under a workload's declared policy — not universal correctness.",
+  "type": "object",
+  "required": ["protocol_version", "id", "workload_id", "strategy", "evidence_ids", "result", "verifier_id", "created_at"],
+  "additionalProperties": false,
+  "properties": {
+    "protocol_version": { "const": "rtc/v0", "type": "string" },
+    "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "workload_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "strategy": {
+      "type": "string",
+      "enum": ["deterministic", "redundant", "test_vector", "challenge_response"],
+      "description": "Strategy used. redundant implies multiple evidence_ids compared under quorum."
+    },
+    "evidence_ids": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" }
+    },
+    "result": {
+      "type": "string",
+      "enum": ["accepted", "rejected", "inconclusive"],
+      "description": "accepted = evidence satisfies policy; rejected = does not; inconclusive = requires retry or additional evidence."
+    },
+    "details": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "output_hashes_match": { "type": "boolean" },
+        "quorum": { "type": "string", "description": "Quorum state (e.g. 2/2, 2/3)." },
+        "test_vectors_passed": { "type": "integer", "minimum": 0 },
+        "test_vectors_failed": { "type": "integer", "minimum": 0 },
+        "notes": { "type": "string" }
+      }
+    },
+    "verifier_id": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+      "description": "Node or coordinator that performed verification."
+    },
+    "verifier_public_key": {
+      "type": "string",
+      "pattern": "^ed25519:[A-Za-z0-9_\\-]{43}$"
+    },
+    "created_at": { "type": "string", "format": "date-time" },
+    "signature": {
+      "type": "string",
+      "pattern": "^ed25519:[A-Za-z0-9_\\-]{86}$",
+      "description": "Verifier's signature over canonical JSON excluding signature."
+    }
+  }
+}

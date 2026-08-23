@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://right-to-compute.org/protocol/v0/audit_record.schema.json",
+  "title": "AuditRecord",
+  "description": "Derived, hash-chained link in the full lifecycle audit trail. Enables REQUEST → AUDIT reconstruction by any third party holding the public keys and the evidence ledger. One record per workload lifecycle completion (including rejections).",
+  "type": "object",
+  "required": ["protocol_version", "id", "workload_id", "prev_hash", "hash", "created_at"],
+  "additionalProperties": false,
+  "properties": {
+    "protocol_version": { "const": "rtc/v0", "type": "string" },
+    "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "workload_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "node_id": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+      "description": "Executing node, if any. Absent when workload was rejected before dispatch."
+    },
+    "authorization_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "evidence_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "verification_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "settlement_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "outcome": {
+      "type": "string",
+      "enum": ["settled", "rejected", "denied", "failed", "verification_rejected"],
+      "description": "Terminal outcome of the lifecycle."
+    },
+    "prev_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "SHA-256 hex of previous AuditRecord.hash (64 zeros for genesis)."
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "SHA-256 hex of canonical JSON of this object excluding hash and signature (see SIGNING.md)."
+    },
+    "created_at": { "type": "string", "format": "date-time" },
+    "signature": {
+      "type": "string",
+      "pattern": "^ed25519:[A-Za-z0-9_\\-]{86}$",
+      "description": "Writer's Ed25519 signature over the hash field."
+    }
+  }
+}

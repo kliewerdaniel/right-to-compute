@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://right-to-compute.org/protocol/v0/evidence.schema.json",
+  "title": "Evidence",
+  "description": "Tamper-evident, hash-chained, signed receipt of a computation. Per-node chain via prev_hash. Third parties can reconstruct which node, what artifact, what inputs, what outputs. Append-only; never mutated after signing.",
+  "type": "object",
+  "required": ["protocol_version", "id", "prev_hash", "workload_id", "node_id", "authorization_id", "execution_id", "artifact_hash", "input_hashes", "output_hashes", "metering", "created_at", "hash", "signature"],
+  "additionalProperties": false,
+  "properties": {
+    "protocol_version": { "const": "rtc/v0", "type": "string" },
+    "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "prev_hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "SHA-256 hex of previous Evidence.hash from the same node. 64 zeros for genesis record."
+    },
+    "workload_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "node_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "authorization_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "execution_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "artifact_hash": { "type": "string", "pattern": "^(sha256|blake3):[a-f0-9]{64}$" },
+    "input_hashes": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^(sha256|blake3):[a-f0-9]{64}$" }
+    },
+    "output_hashes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "hash"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string" },
+          "hash": { "type": "string", "pattern": "^(sha256|blake3):[a-f0-9]{64}$" }
+        }
+      }
+    },
+    "metering": {
+      "type": "object",
+      "required": ["cpu_seconds", "memory_peak_mb"],
+      "additionalProperties": false,
+      "properties": {
+        "cpu_seconds": { "type": "number", "minimum": 0 },
+        "memory_peak_mb": { "type": "integer", "minimum": 0 },
+        "accelerator_seconds": { "type": "number", "minimum": 0 },
+        "vram_peak_mb": { "type": "integer", "minimum": 0 },
+        "network_egress_bytes": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "created_at": { "type": "string", "format": "date-time" },
+    "hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "SHA-256 hex of canonical JSON of this object excluding hash and signature fields (see SIGNING.md)."
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^ed25519:[A-Za-z0-9_\\-]{86}$",
+      "description": "Node's Ed25519 signature over the hash field (32-byte hash signed as bytes, base64url-encoded with prefix)."
+    }
+  }
+}

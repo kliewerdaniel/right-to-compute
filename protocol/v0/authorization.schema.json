@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://right-to-compute.org/protocol/v0/authorization.schema.json",
+  "title": "Authorization",
+  "description": "Node-local authorization decision. The coordinator's dispatch is a proposal; this object is the node's independent decision. Only granted_capabilities are enforced by the sandbox.",
+  "type": "object",
+  "required": ["protocol_version", "id", "workload_id", "node_id", "decision", "policy_matched", "expires_at"],
+  "additionalProperties": false,
+  "properties": {
+    "protocol_version": { "const": "rtc/v0", "type": "string" },
+    "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "workload_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "node_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "decision": {
+      "type": "string",
+      "enum": ["granted", "denied", "human_approval_required"],
+      "description": "Node's decision. human_approval_required queues the workload for owner review."
+    },
+    "policy_matched": {
+      "type": "string",
+      "description": "Policy that produced this decision (e.g. allowlist:sha256:..., deny, allow, human_approval)."
+    },
+    "reason": {
+      "type": "string",
+      "description": "Human-readable reason for denied decisions."
+    },
+    "granted_capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Minimum authority necessary. Absent or empty when decision is not granted.",
+      "properties": {
+        "cpu_cores": { "type": "integer", "minimum": 1 },
+        "memory_mb": { "type": "integer", "minimum": 1 },
+        "accelerator_share": { "type": "number", "minimum": 0, "maximum": 1 },
+        "filesystem": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "read": { "type": "array", "items": { "type": "string" } },
+            "write": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "network": { "type": "string", "enum": ["none", "egress:allowlist"] },
+        "time_limit_s": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Authorization expiry. Execution must start before this time."
+    },
+    "created_at": { "type": "string", "format": "date-time" },
+    "signature": {
+      "type": "string",
+      "pattern": "^ed25519:[A-Za-z0-9_\\-]{86}$",
+      "description": "Node's signature over canonical JSON excluding signature."
+    }
+  }
+}

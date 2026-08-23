@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://right-to-compute.org/protocol/v0/common.schema.json",
+  "title": "Common definitions",
+  "description": "Shared definitions for Right-to-Compute protocol v0. Not a standalone object — referenced via $ref.",
+  "type": "object",
+  "definitions": {
+    "protocol_version": {
+      "type": "string",
+      "const": "rtc/v0",
+      "description": "Protocol version. Must be exactly rtc/v0 for v0 objects."
+    },
+    "ulid": {
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$",
+      "description": "ULID (Crockford base32, 26 chars, uppercase). Lexicographically sortable."
+    },
+    "rfc3339_utc": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$",
+      "description": "RFC3339 UTC timestamp (must end in Z). Example: 2026-08-23T00:00:00Z"
+    },
+    "ed25519_public_key": {
+      "type": "string",
+      "pattern": "^ed25519:[A-Za-z0-9_\\-]{43}$",
+      "description": "Ed25519 public key, base64url without padding, prefixed with ed25519:. 32 bytes."
+    },
+    "ed25519_signature": {
+      "type": "string",
+      "pattern": "^ed25519:[A-Za-z0-9_\\-]{86}$",
+      "description": "Ed25519 signature, base64url without padding, prefixed with ed25519:. 64 bytes."
+    },
+    "content_hash": {
+      "type": "string",
+      "pattern": "^(sha256|blake3):[a-f0-9]{64}$",
+      "description": "Content hash with algorithm prefix. Hex-encoded 32-byte digest."
+    },
+    "hash_hex": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "Raw 32-byte hash as lowercase hex (SHA-256 or Blake3)."
+    }
+  }
+}
