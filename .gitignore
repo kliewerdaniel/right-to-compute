@@ -21,8 +21,11 @@ env/
 *.sqlite3
 
 # Evidence ledger (local, not committed — fixtures live under tests/fixtures/)
-ledger/
-evidence/
+/ledger/
+/evidence/
+ledger.db
+ledger.db-wal
+ledger.db-shm
 
 # OS
 .DS_Store

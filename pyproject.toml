@@ -9,7 +9,7 @@ description = "Right-to-Compute — verifiable, owner-sovereign distributed comp
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.11"
-dependencies = []
+dependencies = ["jsonschema>=4", "cryptography>=42", "blake3>=0.3"]
 # Core is intentionally dependency-light. Adapters declare extras (see [project.optional-dependencies]).
 
 [project.optional-dependencies]
