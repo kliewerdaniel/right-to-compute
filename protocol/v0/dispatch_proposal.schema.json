@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://right-to-compute.org/protocol/v0/dispatch_proposal.schema.json",
+  "title": "DispatchProposal",
+  "description": "Coordinator dispatch proposal: an untrusted, bound, signed proposal for a node to consider executing a specific workload. The coordinator proposes; only the node's Authorization is authoritative. Replay-protected via ULID id + expires_at + per-node dedup.",
+  "type": "object",
+  "required": ["protocol_version", "id", "workload_id", "workload_hash", "target_node_id", "coordinator_public_key", "requested_capabilities", "expires_at", "created_at"],
+  "additionalProperties": false,
+  "properties": {
+    "protocol_version": { "const": "rtc/v0", "type": "string" },
+    "id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$", "description": "ULID — unique per proposal. Canonical replay/nonce identifier. Must be unique per target node." },
+    "workload_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$" },
+    "workload_hash": { "type": "string", "pattern": "^(sha256|blake3):[a-f0-9]{64}$", "description": "Content hash of the canonical Workload bytes. Node recomputes and rejects on mismatch." },
+    "target_node_id": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$", "description": "ULID of the intended Node. A proposal bound to node A must be rejected by node B." },
+    "coordinator_public_key": {
+      "type": "string",
+      "pattern": "^ed25519:[A-Za-z0-9_\\-]{43}$",
+      "description": "Ed25519 public key of the proposing coordinator (also serves as coordinator_id). Signer of this proposal."
+    },
+    "requested_capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Exact subset of Capability.delegation the coordinator asks the node to grant. Must be ⊆ delegation to be grantable; node may grant strictly less.",
+      "properties": {
+        "cpu_cores": { "type": "integer", "minimum": 1 },
+        "memory_mb": { "type": "integer", "minimum": 1 },
+        "accelerator_share": { "type": "number", "minimum": 0, "maximum": 1 },
+        "filesystem": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "read": { "type": "array", "items": { "type": "string" } },
+            "write": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "network": { "type": "string", "enum": ["none", "egress:allowlist"] },
+        "time_limit_s": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Proposal expiry (RFC3339 UTC, Z). Short-lived (default ≤5m). Nodes reject after expiry."
+    },
+    "created_at": { "type": "string", "format": "date-time" },
+    "signature": {
+      "type": "string",
+      "pattern": "^ed25519:[A-Za-z0-9_\\-]{86}$",
+      "description": "Coordinator signature over canonical JSON excluding signature."
+    }
+  }
+}

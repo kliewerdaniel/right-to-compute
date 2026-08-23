@@ -325,15 +325,22 @@ def test_export_verify_airgapped():
 def test_scope_leak_no_forbidden_imports():
     import sys
 
-    forbidden = ["rtc.coordinator", "rtc.scheduler", "fastapi", "docker", "ollama", "uvicorn"]
+    # Phase 2: rtc.coordinator exists as ADR-004 Protocol trait seam (no networking).
+    # The invariant is: importing rtc.protocol / node / ledger must not pull in
+    # transport/scheduler/container deps, and coordinator must remain transport-free.
+    forbidden = ["rtc.scheduler", "fastapi", "docker", "ollama", "uvicorn"]
     for mod in forbidden:
-        # importing rtc.protocol / node / ledger should not have pulled these
         assert mod not in sys.modules, f"forbidden module {mod} was imported"
-    # also ensure no coordinator http api files exist beyond skeleton
     coord_init = pathlib.Path("rtc/coordinator/__init__.py")
     if coord_init.exists():
         text = coord_init.read_text()
-        assert "FastAPI" not in text and "Coordinator" not in text or text.strip() == ""
+        # Coordinator seam is allowed as Protocol traits only — must not contain transport
+        assert "FastAPI" not in text
+        assert "uvicorn" not in text
+        assert "docker" not in text.lower()
+        assert "requests" not in text.lower()
+        # Must not contain scheduler logic
+        assert "Scheduler" not in text or "Protocol" in text
 
 
 # -- execution metering ----------------------------------------------------

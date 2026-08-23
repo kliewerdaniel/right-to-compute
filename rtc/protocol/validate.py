@@ -28,6 +28,7 @@ _SCHEMA_FILES = {
     "settlement": "settlement.schema.json",
     "voucher": "voucher.schema.json",
     "audit_record": "audit_record.schema.json",
+    "dispatch_proposal": "dispatch_proposal.schema.json",
     "common": "common.schema.json",
 }
 
