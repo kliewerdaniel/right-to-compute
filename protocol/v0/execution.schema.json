@@ -25,7 +25,7 @@
       "required": ["kind"],
       "additionalProperties": false,
       "properties": {
-        "kind": { "type": "string", "enum": ["docker", "podman", "subprocess"] },
+        "kind": { "type": "string", "enum": ["docker", "podman", "subprocess", "container"] },
         "image": { "type": "string", "description": "Container image or runtime identifier (e.g. rtc/python:3.11)." }
       }
     },

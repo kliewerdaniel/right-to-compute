@@ -28,7 +28,8 @@ from rtc.node.identity import NodeIdentity
 from rtc.ledger.ledger import Ledger, GENESIS_HASH
 from rtc.capability.provider import CapabilityProvider
 from rtc.policy.engine import PolicyEngine
-from rtc.sandbox.subprocess import SubprocessSandbox
+from rtc.sandbox.subprocess import Sandbox, SubprocessSandbox
+from rtc.sandbox.container import ContainerSandbox
 
 
 def _utc_now() -> str:
@@ -36,13 +37,35 @@ def _utc_now() -> str:
 
 
 class WorkloadRunner:
-    def __init__(self, data_dir: pathlib.Path):
+    def __init__(self, data_dir: pathlib.Path, config: dict | None = None):
         self.data_dir = pathlib.Path(data_dir)
+        self.config = config or {}
         self.identity = NodeIdentity(self.data_dir)
         self.ledger = Ledger(self.data_dir)
         self.cap_provider = CapabilityProvider(self.data_dir)
         self.policy = PolicyEngine(self.data_dir)
         self.sandbox = SubprocessSandbox()
+        self._container = None
+
+    def sandbox_for(self, workload: dict) -> Sandbox:
+        """Select the sandbox backend for a workload (ADR-006).
+
+        - kind == 'container'  -> isolated ContainerSandbox (fail-closed if runtime missing)
+        - kind == 'python_function':
+            - isolated when config['python_function_isolated'] is True -> ContainerSandbox
+            - otherwise the dev SubprocessSandbox (Phase 1 path)
+        Returns the chosen Sandbox instance.
+        """
+        kind = workload.get("kind")
+        if kind == "container":
+            if self._container is None:
+                self._container = ContainerSandbox()
+            return self._container
+        if kind == "python_function" and self.config.get("python_function_isolated"):
+            if self._container is None:
+                self._container = ContainerSandbox()
+            return self._container
+        return self.sandbox
 
     # ------------------------------------------------------------------ #
     # Intake
@@ -163,8 +186,9 @@ class WorkloadRunner:
         # Build execution
         exec_id = generate_ulid()
         started = _utc_now()
-        # run via sandbox
-        result = self.sandbox.run(wl, granted, self.data_dir)
+        # run via sandbox selected by workload kind + node config (ADR-006)
+        sb = self.sandbox_for(wl)
+        result = sb.run(wl, granted, self.data_dir)
         finished = _utc_now()
         execution: dict = {
             "protocol_version": "rtc/v0",
@@ -174,7 +198,7 @@ class WorkloadRunner:
             "authorization_id": auth["id"],
             "started_at": started,
             "status": result.status,
-            "sandbox": {"kind": self.sandbox.kind},
+            "sandbox": {"kind": sb.kind},
             "metering": result.metering,
         }
         if finished:
